@@ -1,0 +1,123 @@
+import librarySpec from "@/generated/spec.json";
+import { requiredEnv } from "@/lib/env";
+import { resolveRequestedModel } from "@/lib/models";
+import { generateSystemPrompt, type LibrarySpec, type PromptOptions } from "@openuidev/lang-core";
+import OpenAI from "openai";
+import type { RepoAnalysis } from "../analyze/route";
+
+export const runtime = "nodejs";
+
+export async function POST(request: Request) {
+  try {
+    const body = (await request.json()) as {
+      analysis?: RepoAnalysis;
+      configValues?: Record<string, Record<string, unknown>>;
+      subject?: string;
+      additionalInfo?: string;
+      contextSnippet?: { skillMd?: string | null; readmeMd?: string | null };
+      model?: unknown;
+    };
+
+    const analysis = body.analysis;
+    if (!analysis) {
+      return Response.json({ error: "analysis is required." }, { status: 400 });
+    }
+
+    const model = resolveRequestedModel(body.model);
+    if (!model) {
+      return Response.json({ error: "Requested model is not available." }, { status: 400 });
+    }
+
+    const gateway = new OpenAI({
+      apiKey: requiredEnv("THESYS_API_KEY"),
+      baseURL: "https://api.thesys.dev/v1",
+    });
+
+    const isHtmlPreview = analysis.outputKind === "html-preview";
+
+    let systemPrompt = "";
+    if (isHtmlPreview) {
+      systemPrompt = [
+        "You are an expert motion-graphics and frontend generator executing a GitHub repository's skill.",
+        "Output ONLY a complete, self-contained, single-file HTML5 document starting with <!DOCTYPE html> and ending with </html>.",
+        "Do NOT wrap the HTML in markdown code fences (no ```html).",
+        "Follow the repository's SKILL.md / README.md conventions and the user's exact control panel settings.",
+        "For motion/promo/explainer builds, use GSAP 3 from https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js (or pure CSS/SVG if SVG-only) with smooth, cinematic choreography, a clean Replay button in the bottom corner, and responsive sizing inside the viewport.",
+        "If background music / audio is enabled in the settings, include a subtle Web Audio API ambient synth / pulse toggle button in the corner (muted until clicked or played).",
+      ].join("\n");
+    } else {
+      const rawSpec = librarySpec as unknown as LibrarySpec & {
+        promptOptions?: PromptOptions;
+      };
+      const { promptOptions: basePromptOptions, ...libraryOnly } = rawSpec;
+      const mergedPromptOptions: PromptOptions = {
+        ...basePromptOptions,
+        additionalRules: [
+          ...(basePromptOptions?.additionalRules ?? []),
+          "You are rendering the applied output of a GitHub repository studio. Never output plain prose or raw JSON.",
+          "Always output valid OpenUI Lang starting with the root component (Col).",
+          "Show a crisp summary header, key configured parameters, actionable steps / commands, and clean Cards or Tables.",
+        ],
+      };
+      systemPrompt = generateSystemPrompt({
+        cloud: true,
+        library: libraryOnly as LibrarySpec,
+        promptOptions: mergedPromptOptions,
+      });
+    }
+
+    const userPrompt = JSON.stringify(
+      {
+        repository: `${analysis.owner}/${analysis.repoName}`,
+        subject: body.subject || analysis.defaultSubject,
+        additionalInstructions: body.additionalInfo?.trim() || null,
+        configuredSettings: body.configValues ?? {},
+        skillGuidelines: body.contextSnippet?.skillMd ?? null,
+        readmeGuidelines: body.contextSnippet?.readmeMd ?? null,
+      },
+      null,
+      2,
+    );
+
+    const completion = await gateway.chat.completions.create({
+      model,
+      stream: true,
+      messages: [
+        { role: "system", content: systemPrompt },
+        {
+          role: "user",
+          content: isHtmlPreview
+            ? `Generate the live, self-contained HTML deliverable using these exact studio settings:\n\n${userPrompt}`
+            : `Generate the interactive OpenUI result for these exact studio settings:\n\n${userPrompt}`,
+        },
+      ],
+    });
+
+    const encoder = new TextEncoder();
+    const stream = new ReadableStream({
+      async start(controller) {
+        try {
+          for await (const chunk of completion) {
+            const text = chunk.choices[0]?.delta?.content;
+            if (text) controller.enqueue(encoder.encode(text));
+          }
+        } catch (err) {
+          const msg = err instanceof Error ? err.message : "Streaming error";
+          controller.enqueue(encoder.encode(`\n<!-- Error: ${msg} -->`));
+        } finally {
+          controller.close();
+        }
+      },
+    });
+
+    return new Response(stream, {
+      headers: {
+        "Content-Type": "text/plain; charset=utf-8",
+        "Cache-Control": "no-cache, no-transform",
+      },
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Failed to apply configuration.";
+    return Response.json({ error: message }, { status: 500 });
+  }
+}
