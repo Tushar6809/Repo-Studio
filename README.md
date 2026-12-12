@@ -1,14 +1,21 @@
-# Repo Studio — Burn The Chat (OpenUI)
+# Repo Studio — Burn The Chat (Track 02: Application)
 
-Turn any **GitHub repository**, **installed coding-agent skill**, or **remote MCP server** into a live, no-chat interactive control studio powered by **OpenUI**.
+**Burn The Chat Track:** Application (Slow Burn)
 
-> **Rule Zero:** No chat input box anywhere. Every repo, skill, and tool renders as a visual control panel and live interface.
+Turn any **GitHub repository**, **installed coding-agent skill**, or **remote MCP server** into a live, no-chat interactive studio — with **OpenUI** rendering live interfaces instead of plain chat text.
+
+> **Rule Zero:** No chat input box anywhere.
+
+## How OpenUI Is Used
+
+- **MCP Studio (`McpWorkspace`):** Streams **OpenUI Lang** from OpenUI Gateway (`https://api.thesys.dev/v1`) and renders every MCP tool result live with `<Renderer />` (`@openuidev/react-lang`), complete with custom `@CallMcpTool` and `@PrefillMcpTool` action buttons wired back to the MCP server.
+- **Repo Studio (`RepoStudio`):** Distills any GitHub repo or local coding-agent skill into labeled capability layers (left sidebar) and React-driven controls (right panel). When you click **Apply & Generate**, **OpenUI (`<Renderer />`)** renders the interactive output in the center stage for CLI, library, and docs repos (and a live sandboxed HTML/GSAP preview for visual/motion skills).
 
 ## Features
 
-- **GitHub Repo → Studio:** Paste any GitHub repo URL (e.g. a skill, CLI, or UI library). Repo Studio reads `SKILL.md`, `README.md`, `package.json`, and the file tree, strips out boilerplate, and extracts labeled capability layers with symbols and color accents.
-- **Installed Coding-Agent Skills:** Automatically discovers local skills in `.agents/skills`, `~/.agents/skills`, `~/.claude/skills`, `~/.codex/skills`, and `~/.gemini/config/skills` so you can turn any installed skill into a visual studio in one click.
-- **Universal MCP Workspace:** Switch to **MCP** mode in the top bar to connect to any remote MCP server (Streamable HTTP or SSE fallback), inspect deterministic JSON Schema forms, and stream live OpenUI interfaces with `@CallMcpTool` and `@PrefillMcpTool` action loops.
+- **GitHub Repo → Studio:** Paste any GitHub repo URL. Repo Studio reads `SKILL.md`, `README.md`, `package.json`, and the file tree, strips out boilerplate, and extracts labeled capability layers with symbols and color accents.
+- **Installed Coding-Agent Skills:** Automatically scans `.agents/skills`, `~/.agents/skills`, `~/.claude/skills`, `~/.codex/skills`, and `~/.gemini/config/skills` so you can open any installed skill in one click.
+- **Universal MCP Workspace:** Connect to any remote MCP server (Streamable HTTP or SSE fallback), inspect deterministic JSON Schema forms (`SchemaForm`), and flip between **OpenUI** and **Raw JSON** views.
 - **Anthropomorphic UX:** Warm storybook palette paired with `StudioBuddy`, a reactive character companion whose eyes track your cursor and respond to `idle`, `thinking`, `happy`, and `error` states.
 
 ## Quick Start
@@ -26,7 +33,7 @@ Open [http://localhost:3000](http://localhost:3000).
 
 ## Install as a Coding Agent Skill
 
-Anyone using **Antigravity, Claude Code, Codex, OpenCode, Kiro, or Cursor** can install this repo's `SKILL.md` directly:
+Anyone using **Antigravity, Claude Code, Codex, OpenCode, Kiro, or Cursor** can install this repo's `SKILL.md`:
 
 ```bash
 npx skills add Tushar6809/Repo-Studio
@@ -34,9 +41,13 @@ npx skills add Tushar6809/Repo-Studio
 
 ## Architecture
 
-- `openui-app/src/components/RepoStudio.tsx` — 3-column Repo & Skill Studio (capability layers, live preview/OpenUI stage, control panel + Additional Info & Export)
+- `openui-app/src/components/RepoStudio.tsx` — 3-column Repo & Skill Studio (capability layers, live OpenUI/preview stage, control panel + Additional Info & Export)
 - `openui-app/src/components/McpWorkspace.tsx` — Universal MCP Workspace with `SchemaForm`, OpenUI `<Renderer />`, `OpenUI | Raw JSON` toggle, and Recent Calls history
 - `openui-app/src/components/StudioBuddy.tsx` — Reactive anthropomorphic character companion
 - `openui-app/src/app/api/repo/analyze/route.ts` — GitHub & local skill distiller
-- `openui-app/src/app/api/repo/apply/route.ts` — Live HTML/GSAP/SVG or OpenUI Lang generator
+- `openui-app/src/app/api/repo/apply/route.ts` — OpenUI Lang / live HTML/GSAP generator
 - `openui-app/src/app/api/mcp/*` & `openui-app/src/app/api/render/route.ts` — Universal MCP client & OpenUI streaming renderer
+
+## License
+
+[MIT](LICENSE)
