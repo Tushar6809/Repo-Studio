@@ -42,7 +42,9 @@ export async function POST(request: Request) {
         "Output ONLY a complete, self-contained, single-file HTML5 document starting with <!DOCTYPE html> and ending with </html>.",
         "Do NOT wrap the HTML in markdown code fences (no ```html).",
         "Follow the repository's SKILL.md / README.md conventions and the user's exact control panel settings.",
-        "For motion/promo/explainer builds, use GSAP 3 from https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js (or pure CSS/SVG if SVG-only) with smooth, cinematic choreography, a clean Replay button in the bottom corner, and responsive sizing inside the viewport.",
+        "CRITICAL VIEWPORT & CENTERING RULES: Set `html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; display: flex; align-items: center; justify-content: center; }` so the stage is ALWAYS centered in the iframe.",
+        "Never use unscaled fixed pixel dimensions like `width: 1920px; height: 1080px` that overflow or clip in a corner. Use `width: 100%; height: 100%;` (or a centered responsive container with `max-width: 100%; max-height: 100%; aspect-ratio: 16 / 9` or `9 / 16` matching the selected aspect ratio) and use percentage / `vmin` / `clamp()` units so all elements, cameras, and typography stay centered and fully visible at any window size.",
+        "For motion/promo/explainer builds, use GSAP 3 from https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js (or pure CSS/SVG if SVG-only) with smooth, cinematic choreography and a clean Replay button in the bottom-right corner.",
         "If background music / audio is enabled in the settings, include a subtle Web Audio API ambient synth / pulse toggle button in the corner (muted until clicked or played).",
       ].join("\n");
     } else {
