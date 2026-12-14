@@ -69,6 +69,13 @@ export default function RepoStudio({ onSwitchMode }: RepoStudioProps) {
   const [configValues, setConfigValues] = useState<Record<string, Record<string, unknown>>>({});
   const [subject, setSubject] = useState("");
   const [additionalInfo, setAdditionalInfo] = useState("");
+  const [targetRepoUrl, setTargetRepoUrl] = useState("");
+  const [voiceoverMode, setVoiceoverMode] = useState<"none" | "auto" | "custom">("none");
+  const [voiceoverAudioUrl, setVoiceoverAudioUrl] = useState<string | null>(null);
+  const [voiceoverFileName, setVoiceoverFileName] = useState<string | null>(null);
+  const [visuals, setVisuals] = useState<Array<{ token: string; name: string; dataUrl: string }>>(
+    [],
+  );
 
   const [generatedOutput, setGeneratedOutput] = useState("");
   const [stageTab, setStageTab] = useState<"preview" | "code">("preview");
@@ -194,6 +201,9 @@ export default function RepoStudio({ onSwitchMode }: RepoStudioProps) {
           configValues,
           subject,
           additionalInfo,
+          targetRepoUrl: targetRepoUrl.trim() || undefined,
+          voiceoverMode,
+          visuals: visuals.map((v) => ({ token: v.token, name: v.name })),
           contextSnippet,
           model: selectedModel,
         }),
@@ -226,10 +236,44 @@ export default function RepoStudio({ onSwitchMode }: RepoStudioProps) {
     }
   };
 
-  const cleanOutput = useMemo(
-    () => extractCleanOutput(generatedOutput, analysis?.outputKind === "html-preview"),
-    [generatedOutput, analysis?.outputKind],
-  );
+  const cleanOutput = useMemo(() => {
+    let out = extractCleanOutput(generatedOutput, analysis?.outputKind === "html-preview");
+    for (const v of visuals) {
+      out = out.split(v.token).join(v.dataUrl);
+    }
+    return out;
+  }, [generatedOutput, analysis?.outputKind, visuals]);
+
+  const handleVisualUpload = (files: FileList | null) => {
+    if (!files || files.length === 0) return;
+    Array.from(files).forEach((file) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        if (typeof reader.result !== "string") return;
+        setVisuals((prev) => {
+          const nextIndex = prev.length + 1;
+          return [
+            ...prev,
+            {
+              token: `{{VISUAL_${nextIndex}}}`,
+              name: file.name,
+              dataUrl: reader.result as string,
+            },
+          ];
+        });
+      };
+      reader.readAsDataURL(file);
+    });
+  };
+
+  const handleVoiceoverUpload = (file: File | null) => {
+    if (!file) return;
+    if (voiceoverAudioUrl) URL.revokeObjectURL(voiceoverAudioUrl);
+    const url = URL.createObjectURL(file);
+    setVoiceoverAudioUrl(url);
+    setVoiceoverFileName(file.name);
+    setVoiceoverMode("custom");
+  };
 
   const handleExport = () => {
     if (!cleanOutput) return;
@@ -602,18 +646,34 @@ export default function RepoStudio({ onSwitchMode }: RepoStudioProps) {
           {/* Center Stage: Live Preview / OpenUI / Code */}
           <section className="studio-stage">
             <div className="stage-toolbar">
-              <div className="stage-subject-wrap">
-                <label htmlFor="studio-subject" className="stage-subject-label">
-                  Subject
-                </label>
-                <input
-                  id="studio-subject"
-                  type="text"
-                  className="stage-subject-input"
-                  value={subject}
-                  onChange={(e) => setSubject(e.target.value)}
-                  placeholder={analysis.defaultSubject}
-                />
+              <div className="stage-inputs-row">
+                <div className="stage-subject-wrap">
+                  <label htmlFor="studio-subject" className="stage-subject-label">
+                    Subject
+                  </label>
+                  <input
+                    id="studio-subject"
+                    type="text"
+                    className="stage-subject-input"
+                    value={subject}
+                    onChange={(e) => setSubject(e.target.value)}
+                    placeholder={analysis.defaultSubject}
+                  />
+                </div>
+
+                <div className="stage-subject-wrap">
+                  <label htmlFor="studio-mix-repo" className="stage-subject-label">
+                    Mix Repo
+                  </label>
+                  <input
+                    id="studio-mix-repo"
+                    type="text"
+                    className="stage-subject-input"
+                    value={targetRepoUrl}
+                    onChange={(e) => setTargetRepoUrl(e.target.value)}
+                    placeholder="Optional 2nd GitHub repo URL..."
+                  />
+                </div>
               </div>
 
               <div className="stage-actions">
@@ -645,6 +705,74 @@ export default function RepoStudio({ onSwitchMode }: RepoStudioProps) {
                 </div>
               </div>
             </div>
+
+            {/* Media & Voiceover Strip */}
+            <div className="stage-media-bar">
+              <div className="media-group">
+                <span className="media-label">Voiceover:</span>
+                <div className="seg-group seg-group-compact" role="group" aria-label="Voiceover Mode">
+                  <button
+                    type="button"
+                    className={`seg-btn ${voiceoverMode === "none" ? "seg-btn-active" : ""}`}
+                    onClick={() => setVoiceoverMode("none")}
+                  >
+                    Off
+                  </button>
+                  <button
+                    type="button"
+                    className={`seg-btn ${voiceoverMode === "auto" ? "seg-btn-active" : ""}`}
+                    onClick={() => setVoiceoverMode("auto")}
+                  >
+                    AI Voice
+                  </button>
+                  <label className={`seg-btn ${voiceoverMode === "custom" ? "seg-btn-active" : ""}`}>
+                    <input
+                      type="file"
+                      accept="audio/*"
+                      className="sr-only"
+                      onChange={(e) => handleVoiceoverUpload(e.target.files?.[0] ?? null)}
+                    />
+                    {voiceoverFileName ? `Audio: ${voiceoverFileName}` : "Upload Audio"}
+                  </label>
+                </div>
+              </div>
+
+              <div className="media-group">
+                <label className="btn-ghost btn-compact upload-pill">
+                  <input
+                    type="file"
+                    accept="image/*"
+                    multiple
+                    className="sr-only"
+                    onChange={(e) => handleVisualUpload(e.target.files)}
+                  />
+                  + Visuals {visuals.length > 0 ? `(${visuals.length})` : ""}
+                </label>
+
+                {visuals.map((v) => (
+                  <span key={v.token} className="visual-chip" title={v.name}>
+                    <span>🖼️ {v.name}</span>
+                    <button
+                      type="button"
+                      className="visual-chip-remove"
+                      onClick={() =>
+                        setVisuals((prev) => prev.filter((item) => item.token !== v.token))
+                      }
+                      aria-label={`Remove ${v.name}`}
+                    >
+                      ×
+                    </button>
+                  </span>
+                ))}
+              </div>
+            </div>
+
+            {voiceoverMode === "custom" && voiceoverAudioUrl && (
+              <div className="voiceover-player-bar">
+                <span className="media-label">🎙️ {voiceoverFileName}</span>
+                <audio controls src={voiceoverAudioUrl} className="voiceover-audio" />
+              </div>
+            )}
 
             <div className="stage-canvas">
               {!cleanOutput && !isApplying ? (
