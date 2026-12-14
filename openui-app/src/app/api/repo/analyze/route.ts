@@ -5,6 +5,7 @@ import { resolveRequestedModel } from "@/lib/models";
 import OpenAI from "openai";
 
 export const runtime = "nodejs";
+export const maxDuration = 180;
 
 export interface RepoControl {
   key: string;
@@ -141,8 +142,9 @@ export async function POST(request: Request) {
           packageJson: ctx!.packageJsonContent?.slice(0, 3000) ?? null,
         };
 
-    const completion = await gateway.chat.completions.create({
+    const completionStream = await gateway.chat.completions.create({
       model,
+      stream: true,
       reasoning_effort: "low",
       response_format: { type: "json_object" },
       messages: [
@@ -154,7 +156,12 @@ export async function POST(request: Request) {
       ],
     });
 
-    const rawJson = completion.choices[0]?.message?.content ?? "{}";
+    let rawJson = "";
+    for await (const chunk of completionStream) {
+      const delta = chunk.choices[0]?.delta?.content;
+      if (delta) rawJson += delta;
+    }
+    if (!rawJson.trim()) rawJson = "{}";
     const parsed = JSON.parse(rawJson) as Partial<RepoAnalysis>;
 
     const analysis: RepoAnalysis = {

@@ -7,6 +7,7 @@ import OpenAI from "openai";
 import type { RepoAnalysis } from "../analyze/route";
 
 export const runtime = "nodejs";
+export const maxDuration = 180;
 
 export async function POST(request: Request) {
   try {
