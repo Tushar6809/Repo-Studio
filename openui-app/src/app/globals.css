@@ -1633,3 +1633,11 @@ button {
   height: 30px;
   flex: 1;
 }
+
+
+.btn-recording {
+  background: #fee2e2;
+  color: #b91c1c;
+  border-color: #fca5a5;
+  font-weight: 650;
+}

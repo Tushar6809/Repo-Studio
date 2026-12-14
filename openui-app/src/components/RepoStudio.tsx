@@ -80,12 +80,15 @@ export default function RepoStudio({ onSwitchMode }: RepoStudioProps) {
   const [generatedOutput, setGeneratedOutput] = useState("");
   const [stageTab, setStageTab] = useState<"preview" | "code">("preview");
   const [copied, setCopied] = useState(false);
+  const [isRecording, setIsRecording] = useState(false);
 
   const [localSkills, setLocalSkills] = useState<LocalSkillSummary[]>([]);
   const [skillSearch, setSkillSearch] = useState("");
   const [showSkillsDrawer, setShowSkillsDrawer] = useState(false);
 
   const applyAbortRef = useRef<AbortController | null>(null);
+  const previewWrapRef = useRef<HTMLDivElement | null>(null);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
 
   useEffect(() => {
     fetch("/api/skills/local")
@@ -294,6 +297,68 @@ export default function RepoStudio({ onSwitchMode }: RepoStudioProps) {
     await navigator.clipboard.writeText(cleanOutput);
     setCopied(true);
     setTimeout(() => setCopied(false), 1800);
+  };
+
+  const handleToggleRecordVideo = async () => {
+    if (isRecording && mediaRecorderRef.current) {
+      mediaRecorderRef.current.stop();
+      return;
+    }
+
+    if (!navigator.mediaDevices?.getDisplayMedia) {
+      setErrorBanner("Screen recording is not supported in this browser.");
+      return;
+    }
+
+    try {
+      const stream = await navigator.mediaDevices.getDisplayMedia({
+        video: { frameRate: 30 },
+        audio: false,
+      });
+
+      const chunks: BlobPart[] = [];
+      const mimeType = MediaRecorder.isTypeSupported("video/webm;codecs=vp9")
+        ? "video/webm;codecs=vp9"
+        : "video/webm";
+      const recorder = new MediaRecorder(stream, { mimeType });
+      mediaRecorderRef.current = recorder;
+
+      recorder.ondataavailable = (e) => {
+        if (e.data.size > 0) chunks.push(e.data);
+      };
+
+      recorder.onstop = () => {
+        stream.getTracks().forEach((t) => t.stop());
+        setIsRecording(false);
+        mediaRecorderRef.current = null;
+        if (chunks.length === 0) return;
+        const blob = new Blob(chunks, { type: "video/webm" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `${analysis?.repoName ?? "promo"}-recording.webm`;
+        a.click();
+        URL.revokeObjectURL(url);
+      };
+
+      stream.getVideoTracks()[0]?.addEventListener("ended", () => {
+        if (recorder.state !== "inactive") recorder.stop();
+      });
+
+      if (previewWrapRef.current?.requestFullscreen) {
+        try {
+          await previewWrapRef.current.requestFullscreen();
+        } catch {
+          // Ignore fullscreen denial; recording still works
+        }
+      }
+
+      recorder.start(250);
+      setIsRecording(true);
+    } catch (err) {
+      if (err instanceof Error && err.name === "NotAllowedError") return;
+      setErrorBanner("Could not start video recording.");
+    }
   };
 
   const renderControl = (cap: RepoCapability, ctrl: RepoControl) => {
@@ -683,6 +748,16 @@ export default function RepoStudio({ onSwitchMode }: RepoStudioProps) {
                     Building...
                   </span>
                 )}
+                {cleanOutput && analysis.outputKind === "html-preview" && (
+                  <button
+                    type="button"
+                    className={`btn-ghost btn-compact ${isRecording ? "btn-recording" : ""}`}
+                    onClick={() => void handleToggleRecordVideo()}
+                    title="Record the full preview as a .webm video (without audio)"
+                  >
+                    {isRecording ? "⏹ Stop & Save Video" : "⏺ Record Video"}
+                  </button>
+                )}
                 <div className="view-toggle" role="tablist">
                   <button
                     type="button"
@@ -799,7 +874,7 @@ export default function RepoStudio({ onSwitchMode }: RepoStudioProps) {
                   <pre className="raw-json-pre">{cleanOutput}</pre>
                 </div>
               ) : analysis.outputKind === "html-preview" ? (
-                <div className="preview-frame-wrap">
+                <div ref={previewWrapRef} className="preview-frame-wrap">
                   <iframe
                     title="Live Repo Studio Preview"
                     className="preview-iframe"
