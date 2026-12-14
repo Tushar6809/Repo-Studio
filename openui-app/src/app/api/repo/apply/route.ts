@@ -31,6 +31,8 @@ export async function POST(request: Request) {
     const gateway = new OpenAI({
       apiKey: requiredEnv("THESYS_API_KEY"),
       baseURL: "https://api.thesys.dev/v1",
+      timeout: 90_000,
+      maxRetries: 1,
     });
 
     const isHtmlPreview = analysis.outputKind === "html-preview";

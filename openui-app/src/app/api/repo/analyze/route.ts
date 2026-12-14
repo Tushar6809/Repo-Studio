@@ -115,6 +115,8 @@ export async function POST(request: Request) {
     const gateway = new OpenAI({
       apiKey: requiredEnv("THESYS_API_KEY"),
       baseURL: "https://api.thesys.dev/v1",
+      timeout: 90_000,
+      maxRetries: 1,
     });
 
     const userContextPayload = localSkill
@@ -123,8 +125,8 @@ export async function POST(request: Request) {
           description: localSkill.description,
           language: "Skill",
           topics: ["coding-agent-skill", localSkill.source],
-          filesSample: localSkill.files,
-          skillMd: localSkill.skillContent,
+          filesSample: localSkill.files.slice(0, 35),
+          skillMd: localSkill.skillContent.slice(0, 8000),
           readmeMd: null,
           packageJson: null,
         }
@@ -133,14 +135,15 @@ export async function POST(request: Request) {
           description: ctx!.description,
           language: ctx!.language,
           topics: ctx!.topics,
-          filesSample: ctx!.files.slice(0, 60),
-          skillMd: ctx!.skillContent,
-          readmeMd: ctx!.readmeContent,
-          packageJson: ctx!.packageJsonContent,
+          filesSample: ctx!.files.slice(0, 35),
+          skillMd: ctx!.skillContent?.slice(0, 8000) ?? null,
+          readmeMd: ctx!.readmeContent?.slice(0, 5000) ?? null,
+          packageJson: ctx!.packageJsonContent?.slice(0, 2000) ?? null,
         };
 
     const completion = await gateway.chat.completions.create({
       model,
+      reasoning_effort: "low",
       response_format: { type: "json_object" },
       messages: [
         { role: "system", content: ANALYZE_SYSTEM_PROMPT },
