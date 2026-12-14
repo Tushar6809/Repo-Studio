@@ -125,8 +125,8 @@ export async function POST(request: Request) {
           description: localSkill.description,
           language: "Skill",
           topics: ["coding-agent-skill", localSkill.source],
-          filesSample: localSkill.files.slice(0, 35),
-          skillMd: localSkill.skillContent.slice(0, 8000),
+          filesSample: localSkill.files.slice(0, 50),
+          skillMd: localSkill.skillContent.slice(0, 16000),
           readmeMd: null,
           packageJson: null,
         }
@@ -135,10 +135,10 @@ export async function POST(request: Request) {
           description: ctx!.description,
           language: ctx!.language,
           topics: ctx!.topics,
-          filesSample: ctx!.files.slice(0, 35),
-          skillMd: ctx!.skillContent?.slice(0, 8000) ?? null,
-          readmeMd: ctx!.readmeContent?.slice(0, 5000) ?? null,
-          packageJson: ctx!.packageJsonContent?.slice(0, 2000) ?? null,
+          filesSample: ctx!.files.slice(0, 50),
+          skillMd: ctx!.skillContent?.slice(0, 16000) ?? null,
+          readmeMd: ctx!.readmeContent?.slice(0, 8000) ?? null,
+          packageJson: ctx!.packageJsonContent?.slice(0, 3000) ?? null,
         };
 
     const completion = await gateway.chat.completions.create({
