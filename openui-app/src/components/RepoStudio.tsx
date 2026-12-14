@@ -25,15 +25,22 @@ function buildInitialConfig(analysis: RepoAnalysis): Record<string, Record<strin
   return config;
 }
 
-function stripMarkdownFences(raw: string): string {
-  const trimmed = raw.trim();
-  if (trimmed.startsWith("```")) {
-    return trimmed
-      .replace(/^```[a-zA-Z]*\r?\n?/, "")
-      .replace(/\r?\n?```$/, "")
-      .trim();
+function extractCleanOutput(raw: string, isHtml: boolean): string {
+  const trimmed = raw
+    .trim()
+    .replace(/^```[a-zA-Z]*\r?\n?/, "")
+    .replace(/\r?\n?```$/, "")
+    .trim();
+
+  if (!isHtml) return trimmed;
+
+  const docStart = trimmed.search(/<!doctype\s+html|<html[\s>]/i);
+  const body = docStart >= 0 ? trimmed.slice(docStart) : trimmed;
+  const htmlEnd = body.toLowerCase().lastIndexOf("</html>");
+  if (htmlEnd >= 0) {
+    return body.slice(0, htmlEnd + "</html>".length);
   }
-  return trimmed;
+  return body;
 }
 
 const COLOR_SWATCHES = [
@@ -219,7 +226,10 @@ export default function RepoStudio({ onSwitchMode }: RepoStudioProps) {
     }
   };
 
-  const cleanOutput = useMemo(() => stripMarkdownFences(generatedOutput), [generatedOutput]);
+  const cleanOutput = useMemo(
+    () => extractCleanOutput(generatedOutput, analysis?.outputKind === "html-preview"),
+    [generatedOutput, analysis?.outputKind],
+  );
 
   const handleExport = () => {
     if (!cleanOutput) return;

@@ -84,6 +84,7 @@ export async function POST(request: Request) {
     const completion = await gateway.chat.completions.create({
       model,
       stream: true,
+      reasoning_effort: "low",
       messages: [
         { role: "system", content: systemPrompt },
         {

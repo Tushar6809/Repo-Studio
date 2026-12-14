@@ -39,7 +39,7 @@ function getSkillRoots(): SkillRoot[] {
   const seen = new Set<string>();
   return candidates.filter((c) => {
     const norm = path.normalize(c.dir).toLowerCase();
-    if (seen.has(norm) || !existsSync(c.dir)) return false;
+    if (seen.has(norm) || !existsSync(/*turbopackIgnore: true*/ c.dir)) return false;
     seen.add(norm);
     return true;
   });
@@ -118,10 +118,10 @@ export async function readLocalSkillContext(skillId: string): Promise<LocalSkill
 
   const files: string[] = ["SKILL.md"];
   for (const sub of ["references", "examples", "scripts", "resources"]) {
-    const subDir = path.join(found.dir, sub);
-    if (!existsSync(subDir)) continue;
+    const subDir = path.join(/*turbopackIgnore: true*/ found.dir, sub);
+    if (!existsSync(/*turbopackIgnore: true*/ subDir)) continue;
     try {
-      const items = await readdir(subDir);
+      const items = await readdir(/*turbopackIgnore: true*/ subDir);
       for (const item of items.slice(0, 20)) {
         files.push(`${sub}/${item}`);
       }

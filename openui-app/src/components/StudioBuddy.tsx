@@ -22,7 +22,6 @@ export function StudioBuddy({
 
   useEffect(() => {
     if (!trackCursor || mood === "error" || mood === "thinking") {
-      setPupilOffset({ x: 0, y: 0 });
       return;
     }
 
@@ -46,6 +45,9 @@ export function StudioBuddy({
     window.addEventListener("mousemove", handleMove, { passive: true });
     return () => window.removeEventListener("mousemove", handleMove);
   }, [mood, trackCursor]);
+
+  const activeOffset =
+    trackCursor && mood !== "error" && mood !== "thinking" ? pupilOffset : { x: 0, y: 0 };
 
   const dim = size === "lg" ? 64 : 26;
   const bodyFill =
@@ -148,14 +150,14 @@ export function StudioBuddy({
             <circle cx="17" cy="23" r="4" fill="#ffffff" stroke={strokeColor} strokeWidth="1.8" />
             <circle cx="31" cy="23" r="4" fill="#ffffff" stroke={strokeColor} strokeWidth="1.8" />
             <circle
-              cx={17 + (mood === "thinking" ? 1.2 : pupilOffset.x)}
-              cy={23 + (mood === "thinking" ? -1.2 : pupilOffset.y)}
+              cx={17 + (mood === "thinking" ? 1.2 : activeOffset.x)}
+              cy={23 + (mood === "thinking" ? -1.2 : activeOffset.y)}
               r="2"
               fill={strokeColor}
             />
             <circle
-              cx={31 + (mood === "thinking" ? 1.2 : pupilOffset.x)}
-              cy={23 + (mood === "thinking" ? -1.2 : pupilOffset.y)}
+              cx={31 + (mood === "thinking" ? 1.2 : activeOffset.x)}
+              cy={23 + (mood === "thinking" ? -1.2 : activeOffset.y)}
               r="2"
               fill={strokeColor}
             />
