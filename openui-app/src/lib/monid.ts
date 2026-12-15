@@ -1,10 +1,13 @@
+export type MoneyValue = number | { value: number; currency?: string };
+
 export interface MonidPrice {
+  type?: string;
   default?: string;
-  amount?: number;
+  amount?: MoneyValue;
   unit?: string;
   per?: number;
   period?: string;
-  flatFee?: number;
+  flatFee?: MoneyValue;
   currency?: string;
   label?: string;
   [key: string]: unknown;
@@ -67,12 +70,21 @@ export interface InspectResponse {
 }
 
 export interface WalletBalance {
-  balance: number;
-  held?: number;
+  balance: MoneyValue;
+  held?: MoneyValue;
   topup?: unknown;
 }
 
 export const MONID_BASE_URL = "https://api.monid.ai";
+
+export function extractMoneyValue(val: unknown): number | null {
+  if (typeof val === "number" && Number.isFinite(val)) return val;
+  if (val && typeof val === "object" && "value" in val) {
+    const v = (val as { value?: unknown }).value;
+    if (typeof v === "number" && Number.isFinite(v)) return v;
+  }
+  return null;
+}
 
 export function formatUsd(amount: number): string {
   if (!Number.isFinite(amount)) return "$0.00";
@@ -83,12 +95,10 @@ export function formatUsd(amount: number): string {
 
 export function getNumericPrice(price?: MonidPrice | null): number | null {
   if (!price || typeof price !== "object") return null;
-  if (typeof price.amount === "number" && Number.isFinite(price.amount)) {
-    return price.amount;
-  }
-  if (typeof price.flatFee === "number" && Number.isFinite(price.flatFee)) {
-    return price.flatFee;
-  }
+  const amt = extractMoneyValue(price.amount);
+  if (amt !== null) return amt;
+  const flat = extractMoneyValue(price.flatFee);
+  if (flat !== null) return flat;
   return null;
 }
 
@@ -111,7 +121,7 @@ export function formatPrice(
 
   if (amount !== null) {
     const usd = formatUsd(amount);
-    const kind = String(price?.default ?? "").toUpperCase();
+    const kind = String(price?.type ?? price?.default ?? "").toUpperCase();
     const unit = price?.unit ? String(price.unit) : "";
     const per = typeof price?.per === "number" && price.per > 1 ? price.per : null;
 

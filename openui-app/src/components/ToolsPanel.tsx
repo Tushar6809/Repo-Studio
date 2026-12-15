@@ -2,6 +2,7 @@
 
 import { StudioBuddy, type BuddyMood } from "@/components/StudioBuddy";
 import {
+  extractMoneyValue,
   formatPrice,
   formatUsd,
   getNumericPrice,
@@ -359,7 +360,8 @@ export default function ToolsPanel({ onSwitchMode }: ToolsPanelProps) {
     setRunResult(null);
 
     const before = await fetchWallet();
-    setWalletBeforeRun(before ? before.balance : (wallet?.balance ?? null));
+    const beforeBal = extractMoneyValue(before?.balance ?? wallet?.balance);
+    setWalletBeforeRun(beforeBal);
 
     let bodyPayload: Record<string, unknown> = { ...bodyValues };
     if (bodyFields.length === 0 && queryFields.length === 0 && pathFields.length === 0) {
@@ -442,12 +444,18 @@ export default function ToolsPanel({ onSwitchMode }: ToolsPanelProps) {
   const actualChargeNum = useMemo(() => {
     if (!runResult) return null;
     for (const k of ["cost", "charged", "charge", "amount", "actualCost"]) {
-      if (typeof runResult[k] === "number") return runResult[k] as number;
+      const val = extractMoneyValue(runResult[k]);
+      if (val !== null) return val;
     }
     const p = runResult.price as Record<string, unknown> | undefined;
-    if (p && typeof p.amount === "number") return p.amount;
+    if (p) {
+      const amt = extractMoneyValue(p.amount);
+      if (amt !== null) return amt;
+    }
     return null;
   }, [runResult]);
+
+  const walletBalanceNum = extractMoneyValue(wallet?.balance);
 
   const renderCompletedOutput = (output: unknown) => {
     if (isFlatObjectArray(output)) {
@@ -563,7 +571,7 @@ export default function ToolsPanel({ onSwitchMode }: ToolsPanelProps) {
             title={walletError ?? "Monid Wallet Balance"}
           >
             <span className="status-indicator" />
-            <span>{wallet ? `Wallet: ${formatUsd(wallet.balance)}` : "Wallet: —"}</span>
+            <span>{walletBalanceNum !== null ? `Wallet: ${formatUsd(walletBalanceNum)}` : "Wallet: —"}</span>
           </div>
           <a
             href="https://app.monid.ai"
@@ -980,7 +988,7 @@ export default function ToolsPanel({ onSwitchMode }: ToolsPanelProps) {
                   <span>Wallet</span>
                   <strong>
                     {walletBeforeRun !== null ? formatUsd(walletBeforeRun) : "—"} →{" "}
-                    {wallet ? formatUsd(wallet.balance) : "—"}
+                    {walletBalanceNum !== null ? formatUsd(walletBalanceNum) : "—"}
                   </strong>
                 </div>
               </div>
