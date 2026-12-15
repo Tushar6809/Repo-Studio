@@ -51,7 +51,7 @@ function cleanArgsForCall(
 export default function McpWorkspace({
   onSwitchMode,
 }: {
-  onSwitchMode?: (mode: "repo" | "mcp") => void;
+  onSwitchMode?: (mode: "repo" | "mcp" | "tools") => void;
 }) {
   // Connection state
   const [serverUrl, setServerUrl] = useState("");
@@ -484,6 +484,15 @@ export default function McpWorkspace({
                 className="mode-btn mode-btn-active"
               >
                 MCP
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={false}
+                className="mode-btn"
+                onClick={() => onSwitchMode("tools")}
+              >
+                Tools
               </button>
             </div>
           ) : (

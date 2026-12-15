@@ -10,7 +10,7 @@ import { Renderer } from "@openuidev/react-lang";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 
 interface RepoStudioProps {
-  onSwitchMode: (mode: "repo" | "mcp") => void;
+  onSwitchMode: (mode: "repo" | "mcp" | "tools") => void;
 }
 
 function buildInitialConfig(analysis: RepoAnalysis): Record<string, Record<string, unknown>> {
@@ -493,6 +493,15 @@ export default function RepoStudio({ onSwitchMode }: RepoStudioProps) {
               onClick={() => onSwitchMode("mcp")}
             >
               MCP
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={false}
+              className="mode-btn"
+              onClick={() => onSwitchMode("tools")}
+            >
+              Tools
             </button>
           </div>
         </div>
