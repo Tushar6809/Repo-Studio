@@ -1,52 +1,68 @@
 # Repo Studio — Burn The Chat (Track 02: Application)
 
-**Burn The Chat Track:** Application (Slow Burn)
+**Track:** Application (Slow Burn) · **Bonus entered:** Best Use of Monid
 
-Turn any **GitHub repository**, **installed coding-agent skill**, or **remote MCP server** into a live, no-chat interactive studio — with **OpenUI** rendering live interfaces instead of plain chat text.
+Turn any **GitHub repository**, **installed coding-agent skill**, or **remote MCP server** into a live, no-chat interactive studio. **OpenUI** renders the interface. Nothing is a wall of chat text.
 
-> **Rule Zero:** No chat input box anywhere.
+> **Rule Zero:** no chat input box anywhere.
 
-## How OpenUI Is Used
+**Demo video:** <ADD YOUR LOOM OR YOUTUBE LINK HERE>
 
-- **MCP Studio (`McpWorkspace`):** Streams **OpenUI Lang** from OpenUI Gateway (`https://api.thesys.dev/v1`) and renders every MCP tool result live with `<Renderer />` (`@openuidev/react-lang`), complete with custom `@CallMcpTool` and `@PrefillMcpTool` action buttons wired back to the MCP server.
-- **Repo Studio (`RepoStudio`):** Distills any GitHub repo or local coding-agent skill into labeled capability layers (left sidebar) and React-driven controls (right panel). When you click **Apply & Generate**, **OpenUI (`<Renderer />`)** renders the interactive output in the center stage for CLI, library, and docs repos (and a live sandboxed HTML/GSAP preview for visual/motion skills).
+## Three engines
 
-## Features
+| Engine | What it does | How OpenUI is used |
+|---|---|---|
+| **Repo Studio** | Paste a GitHub URL, or pick a local coding-agent skill. An LLM extracts 4 to 7 capability layers with typed controls, you adjust them, then Apply. | Streams **OpenUI Lang** and renders it with `<Renderer />` |
+| **MCP Studio** | Connects to any remote MCP server over Streamable HTTP with SSE fallback, lists its tools, and renders the catalog plus every tool result. | Every result is OpenUI Lang, with generated `@CallMcpTool` and `@PrefillMcpTool` buttons wired back to the live server |
+| **Tools (Monid)** | Ask for a capability, compare the live endpoints Monid finds, run one, watch what it costs. | Comparison board, schema form, cost meter |
 
-- **GitHub Repo → Studio:** Paste any GitHub repo URL. Repo Studio reads `SKILL.md`, `README.md`, `package.json`, and the file tree, strips out boilerplate, and extracts labeled capability layers with symbols and color accents.
-- **Installed Coding-Agent Skills:** Automatically scans `.agents/skills`, `~/.agents/skills`, `~/.claude/skills`, `~/.codex/skills`, and `~/.gemini/config/skills` so you can open any installed skill in one click.
-- **Universal MCP Workspace:** Connect to any remote MCP server (Streamable HTTP or SSE fallback), inspect deterministic JSON Schema forms (`SchemaForm`), and flip between **OpenUI** and **Raw JSON** views.
-- **Anthropomorphic UX:** Warm storybook palette paired with `StudioBuddy`, a reactive character companion whose eyes track your cursor and respond to `idle`, `thinking`, `happy`, and `error` states.
+## Monid: priced tool calls instead of a chat reply
 
-## Quick Start
+Monid's discovery returns a *set* of endpoints for one job, each with its own price, health and latency. Choosing between them is a comparison, which is the one thing a chat reply is worst at and an interface is best at. So the panel makes Monid's pricing the interface.
+
+- **Ask** — describe the job in plain English.
+- **Compare** — a board of candidate endpoints sorted cheapest first, each with the price as a human string, a health dot, p50 and p95 latency, and tags. The cheapest healthy option is badged as the suggestion. Clicking a row inspects the full schema, price object and the provider's notes.
+- **Run** — a form built from the inspect response, a `maxCost` guard defaulted to the inspected price, and the run is refused if the estimate exceeds it. The cost meter shows estimate, actual charge, and wallet balance before and after.
+
+Entered for the **Best Use of Monid** bonus. Monid is wired into the product, not mentioned in a caption.
+
+## Quick start
 
 ```bash
 cd openui-app
 npm install
-npx @openuidev/cli@latest generate-api-key   # claims your free THESYS_API_KEY in .env
+cp .env.example .env      # fill in the keys below
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000).
+Then open http://localhost:3000.
 
-> **Note:** `THESYS_API_KEY` lives in `openui-app/.env` (gitignored) and is only used on the server.
+| Key | Required | Where it comes from |
+|---|---|---|
+| `THESYS_API_KEY` | yes | `npx @openuidev/cli@latest generate-api-key` |
+| `MONID_API_KEY` | yes, for the Tools panel | app.monid.ai |
+| `GITHUB_TOKEN` | optional | raises the GitHub API rate limit for repo analysis |
 
-## Install as a Coding Agent Skill
+All three are server-side only and never reach the client bundle.
 
-Anyone using **Antigravity, Claude Code, Codex, OpenCode, Kiro, or Cursor** can install this repo's `SKILL.md`:
+## Install as a coding-agent skill
 
 ```bash
 npx skills add Tushar6809/Repo-Studio
 ```
 
+Works in Claude Code, Codex, Cursor, Kiro, OpenCode and Antigravity.
+
 ## Architecture
 
-- `openui-app/src/components/RepoStudio.tsx` — 3-column Repo & Skill Studio (capability layers, live OpenUI/preview stage, control panel + Additional Info & Export)
-- `openui-app/src/components/McpWorkspace.tsx` — Universal MCP Workspace with `SchemaForm`, OpenUI `<Renderer />`, `OpenUI | Raw JSON` toggle, and Recent Calls history
-- `openui-app/src/components/StudioBuddy.tsx` — Reactive anthropomorphic character companion
-- `openui-app/src/app/api/repo/analyze/route.ts` — GitHub & local skill distiller
-- `openui-app/src/app/api/repo/apply/route.ts` — OpenUI Lang / live HTML/GSAP generator
-- `openui-app/src/app/api/mcp/*` & `openui-app/src/app/api/render/route.ts` — Universal MCP client & OpenUI streaming renderer
+- `openui-app/src/components/StudioShell.tsx` — switches between the three engines
+- `openui-app/src/components/RepoStudio.tsx` — capability layers, OpenUI stage, control panel
+- `openui-app/src/components/McpWorkspace.tsx` — MCP client, `SchemaForm`, OpenUI `<Renderer />`, OpenUI / Raw JSON toggle
+- `openui-app/src/components/ToolsPanel.tsx` — Monid Ask / Compare / Run
+- `openui-app/src/lib/monid.ts` — Monid client: discover, inspect, run, wallet
+- `openui-app/src/app/api/monid/{discover,inspect,run,wallet}/route.ts` — the four Monid routes
+- `openui-app/src/app/api/repo/{analyze,apply}/route.ts` — repo and skill distiller, OpenUI Lang generator
+- `openui-app/src/app/api/mcp/*` and `openui-app/src/app/api/render/route.ts` — MCP client and the OpenUI streaming renderer
 
 ## License
 
