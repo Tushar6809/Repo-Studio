@@ -6,7 +6,7 @@ Turn any **GitHub repository**, **installed coding-agent skill**, or **remote MC
 
 > **Rule Zero:** no chat input box anywhere.
 
-**Demo video:** <ADD YOUR LOOM OR YOUTUBE LINK HERE>
+**Demo video:** https://youtu.be/xqRXJG2Yygw
 
 ## Three engines
 
